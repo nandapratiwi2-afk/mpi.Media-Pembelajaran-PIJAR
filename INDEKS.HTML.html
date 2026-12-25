@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PIJAR Energi: Pusat Interaktif Jelajah dan Ragam Energi</title>
+<style>
+  /* ===== RESET & VARIABEL WARNA ===== */
+  :root {
+    --bg-sky: #E6F4FA;
+    --bg-light: #F0F9FF;
+    --navy: #0B3C5D;
+    --navy-light: #1D5B79;
+    --green: #1E8449;
+    --green-bright: #2ECC71;
+    --green-bg: #E8F8F5;
+    --orange: #D35400;
+    --orange-bright: #F39C12;
+    --orange-bg: #FEF5E7;
+    --gold: #F1C40F;
+    --white: #FFFFFF;
+    --text: #1A252F;
+    --shadow: 0 6px 18px rgba(11, 60, 93, 0.14);
+    --radius: 20px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #0d2b3e;
+    color: var(--text);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ===== WADAH UTAMA 16:9 RESPONSIF ===== */
+  #app-frame {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    max-width: 177.78vh;
+    max-height: 56.25vw;
+    background: linear-gradient(180deg, #D6EEF9 0%, #F0F9FF 62%, #B9E2F5 100%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.45);
+  }
+
+  @media (max-aspect-ratio: 4/3) {
+    #app-frame {
+      max-width: 100vw;
+      max-height: 100vh;
+    }
+  }
+
+  /* ===== LATAR ILUSTRASI PANTAI CEMAGI (SVG) ===== */
+  #bg-scene {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .spin-slow {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: spin 10s linear infinite;
+  }
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .wave-anim {
+    animation: waveMove 6s ease-in-out infinite alternate;
+  }
+  @keyframes waveMove {
+    from { transform: translateX(-18px); }
+    to { transform: translateX(18px); }
+  }
+
+  /* ===== HEADER ATAS (DAYA PIJAR & TOMBOL UTILITAS) ===== */
+  #top-bar {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(6px, 1vw, 14px) clamp(10px, 1.8vw, 24px);
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom: 4px solid var(--navy);
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .brand-mini {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: bold;
+    color: var(--navy);
+    font-size: clamp(14px, 1.7vw, 24px);
+    white-space: nowrap;
+  }
+
+  .battery-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-light);
+    border: 2px solid var(--navy);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: clamp(12px, 1.3vw, 18px);
+    font-weight: bold;
+    color: var(--navy);
+  }
+  .battery-body {
+    position: relative;
+    width: clamp(54px, 6vw, 90px);
+    height: clamp(18px, 2vw, 26px);
+    border: 3px solid var(--navy);
+    border-radius: 6px;
+    background: #ddd;
+    overflow: hidden;
+  }
+  .battery-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--green-bright), var(--gold));
+    transition: width 0.5s ease;
+  }
+  .battery-tip {
+    width: 5px;
+    height: 12px;
+    background: var(--navy);
+    border-radius: 0 3px 3px 0;
+    margin-left: -6px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .btn-chip {
+    border: 2px solid var(--navy);
+    background: var(--white);
+    color: var(--navy);
+    font-weight: bold;
+    font-size: clamp(12px, 1.25vw, 17px);
+    padding: 6px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.12s, background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-chip:hover { background: var(--bg-sky); transform: translateY(-1px); }
+  .btn-chip.active { background: var(--gold); }
+  .btn-chip.danger { border-color: var(--orange); color: var(--orange); }
+
+  /* ===== AREA KONTEN UTAMA ===== */
+  #main-content {
+    position: relative;
+    z-index: 5;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: clamp(10px, 1.6vw, 24px) clamp(14px, 2.2vw, 34px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .screen {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100%;
+    animation: fadeIn 0.3s ease;
+  }
+  .screen.active { display: flex; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== TIPOGRAFI BESAR & JELAS ===== */
+  h1.title {
+    color: var(--navy);
+    font-size: clamp(24px, 3.6vw, 48px);
+    line-height: 1.15;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 0 rgba(255,255,255,0.8);
+  }
+  h2.pos-title {
+    color: var(--navy);
+    font-size: clamp(20px, 2.8vw, 38px);
+    line-height: 1.2;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .badge-durasi {
+    background: var(--navy);
+    color: var(--white);
+    font-size: clamp(12px, 1.3vw, 18px);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-weight: bold;
+  }
+  p.lead, .body-text {
+    font-size: clamp(16px, 2vw, 27px);
+    line-height: 1.45;
+    color: var(--text);
+  }
+
+  /* ===== KARTU & MASKOT SI PIJAR ===== */
+  .card {
+    background: rgba(255, 255, 255, 0.96);
+    border: 3px solid var(--navy);
+    border-radius: var(--radius);
+    padding: clamp(14px, 1.8vw, 26px);
+    box-shadow: var(--shadow);
+  }
+
+  .pijar-bubble {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #FFF9DB;
+    border: 3px solid #D4AC0D;
+    border-radius: 20px;
+    padding: 10px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+  }
+  .pijar-bubble svg {
+    width: clamp(46px, 5vw, 68px);
+    height: clamp(46px, 5vw, 68px);
+    flex-shrink: 0;
+  }
+  .pijar-text {
+    font-size: clamp(15px, 1.75vw, 24px);
+    font-weight: bold;
+    color: var(--navy);
+    line-height: 1.35;
+  }
+
+  /* ===== TOMBOL BESAR ===== */
+  .btn {
+    border: none;
+    border-radius: 16px;
+    padding: clamp(10px, 1.2vw, 16px) clamp(16px, 2vw, 28px);
+    font-size: clamp(15px, 1.7vw, 24px);
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.2s;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.18);
+  }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.18); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--navy); color: var(--white); }
+  .btn-green { background: var(--green); color: var(--white); }
+  .btn-orange { background: var(--orange); color: var(--white); }
+  .btn-gold { background: var(--gold); color: var(--navy); border: 2px solid var(--navy); }
+  .btn-white { background: var(--white); color: var(--navy); border: 3px solid var(--navy); }
+
+  /* ===== NAVIGASI BAWAH TETAP ===== */
+  #bottom-nav {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(6px, 1vw, 12px) clamp(10px, 2vw, 28px);
+    background: rgba(11, 60, 93, 0.96);
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  #bottom-nav .nav-group {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .nav-btn {
+    background: var(--white);
+    color: var(--navy);
+    border: 3px solid #D6EEF9;
+    border-radius: 14px;
+    padding: clamp(8px, 0.9vw, 12px) clamp(14px, 1.8vw, 24px);
+    font-size: clamp(14px, 1.55vw, 22px);
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.1s;
+  }
+  .nav-btn:hover:not(:disabled) { transform: translateY(-2px); background: var(--gold); }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-btn.next-btn { background: var(--green-bright); color: #0B3C5D; border-color: var(--white); }
+
+  /* ===== FORM INPUT ===== */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 12px 0;
+  }
+  @media (max-width: 700px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+  .field label {
+    display: block;
+    font-weight: bold;
+    color: var(--navy);
+    font-size: clamp(14px, 1.5vw, 20px);
+    margin-bottom: 5px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: clamp(15px, 1.6vw, 22px);
+    border: 3px solid var(--navy);
+    border-radius: 12px;
+    background: var(--white);
+    font-family: inherit;
+  }
+
+  /* ===== PETA POS (LAYAR 2) ===== */
+  .map-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(8px, 1.2vw, 16px);
+    margin-top: 10px;
+  }
+  @media (max-width: 900px) {
+    .map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .pos-node {
+    position: relative;
+    background: var(--white);
+    border: 4px solid var(--navy);
+    border-radius: 18px;
+    padding: clamp(10px, 1.2vw, 16px);
+    text-align: center;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.15s;
+  }
+  .pos-node:hover:not(.locked) { transform: scale(1.04); background: #FFFDE7; }
+  .pos-node.done { border-color: var(--green); background: var(--green-bg); }
+  .pos-node.locked { opacity: 0.55; cursor: not-allowed; background: #ECEFF1; border-color: #78909C; }
+  .pos-num {
+    width: clamp(34px, 3.6vw, 48px);
+    height: clamp(34px, 3.6vw, 48px);
+    border-radius: 50%;
+    background: var(--navy);
+    color: var(--white);
+    font-weight: bold;
+    font-size: clamp(16px, 1.8vw, 24px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pos-node.done .pos-num { background: var(--green); }
+  .pos-name { font-weight: bold; color: var(--navy); font-size: clamp(13px, 1.4vw, 19px); }
+  .pos-time { font-size: clamp(11px, 1.1vw, 15px); color: #455A64; font-weight: bold; }
+  .pos-check {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    background: var(--green);
+    color: white;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    border: 2px solid white;
+  }
+
+  /* ===== LABEL ENERGI ===== */
+  .tag-renew {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--green);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-weight: bold;
+    font-size: clamp(12px, 1.3vw, 18px);
+  }
+  .tag-nonrenew {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--orange);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-weight: bold;
+    font-size: clamp(12px, 1.3vw, 18px);
+  }
+
+  /* ===== POS 5: FLIP KARTU ===== */
+  .flip-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 850px) { .flip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .energy-card {
+    background: var(--white);
+    border: 3px solid var(--navy);
+    border-radius: 16px;
+    padding: 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: var(--shadow);
+  }
+  .energy-card.revealed-renew { background: var(--green-bg); border-color: var(--green); }
+  .energy-card.revealed-non { background: var(--orange-bg); border-color: var(--orange); }
+
+  /* ===== POS 6: SERET & LETAKKAN ===== */
+  .drag-pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 70px;
+    padding: 12px;
+    background: rgba(255,255,255,0.85);
+    border: 3px dashed var(--navy);
+    border-radius: 16px;
+    margin-bottom: 12px;
+    justify-content: center;
+  }
+  .drag-item {
+    background: var(--white);
+    border: 3px solid var(--navy);
+    border-radius: 14px;
+    padding: 8px 16px;
+    font-weight: bold;
+    font-size: clamp(14px, 1.55vw, 22px);
+    color: var(--navy);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 0 rgba(11,60,93,0.2);
+  }
+  .drag-item.selected { background: var(--gold); transform: scale(1.06); }
+  .drag-item.correct { border-color: var(--green); background: #D5F5E3; color: var(--green); }
+  .drag-item.wrong { border-color: var(--orange); background: #FDEBD0; color: var(--orange); }
+  .drop-zones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 650px) { .drop-zones { grid-template-columns: 1fr; } }
+  .drop-box {
+    min-height: 150px;
+    border-radius: 18px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .drop-box.renew { background: var(--green-bg); border: 4px solid var(--green); }
+  .drop-box.nonrenew { background: var(--orange-bg); border: 4px solid var(--orange); }
+  .drop-box h3 { font-size: clamp(16px, 1.8vw, 24px); display: flex; align-items: center; gap: 6px; }
+  .drop-items { display: flex; flex-wrap: wrap; gap: 8px; min-height: 80px; align-content: flex-start; }
+
+  /* ===== MODAL GURU & FEEDBACK ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--white);
+    border: 4px solid var(--navy);
+    border-radius: 24px;
+    padding: 24px;
+    max-width: 520px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+
+  /* ===== GRID KARTU UMUM ===== */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 750px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .feedback-banner {
+    margin-top: 10px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    font-weight: bold;
+    font-size: clamp(15px, 1.7vw, 22px);
+    display: none;
+  }
+  .feedback-banner.show { display: block; }
+  .feedback-banner.ok { background: #D5F5E3; color: var(--green); border: 2px solid var(--green); }
+  .feedback-banner.warn { background: #FDEBD0; color: var(--orange); border: 2px solid var(--orange); }
+
+  /* ===== TIMER BESAR ===== */
+  .timer-display {
+    font-size: clamp(28px, 4vw, 52px);
+    font-weight: bold;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    background: var(--bg-light);
+    border: 3px solid var(--navy);
+    border-radius: 14px;
+    padding: 6px 18px;
+    display: inline-block;
+    margin: 6px 0;
+  }
+
+  /* ===== PILIHAN PERASAAN ===== */
+  .mood-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+  .mood-btn {
+    border: 3px solid var(--navy);
+    background: var(--white);
+    border-radius: 16px;
+    padding: 10px 20px;
+    font-size: clamp(16px, 1.8vw, 24px);
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mood-btn.selected { background: var(--gold); transform: scale(1.06); }
+
+  /* ===== PENUTUP DESA CEMAGI MENYALA ===== */
+  .village-glow {
+    background: linear-gradient(180deg, #0B2545 0%, #134074 60%, #1E6091 100%);
+    border-radius: 22px;
+    padding: 18px;
+    color: white;
+    text-align: center;
+    border: 4px solid var(--gold);
+    box-shadow: 0 0 30px rgba(241, 196, 15, 0.5);
+  }
+  .lamp-pulse {
+    animation: lampPulse 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes lampPulse {
+    from { opacity: 0.7; }
+    to { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app-frame">
+  <!-- ===== ILUSTRASI LATAR PANTAI CEMAGI (SVG) ===== -->
+  <div id="bg-scene" aria-hidden="true">
+    <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+      <!-- Matahari -->
+      <circle cx="1140" cy="120" r="56" fill="#FDE047" opacity="0.85"/>
+      <circle cx="1140" cy="120" r="74" fill="#FDE047" opacity="0.25"/>
+      <!-- Awan -->
+      <g fill="#FFFFFF" opacity="0.75">
+        <ellipse cx="220" cy="120" rx="58" ry="24"/>
+        <ellipse cx="265" cy="110" rx="42" ry="26"/>
+        <ellipse cx="760" cy="100" rx="64" ry="22"/>
+        <ellipse cx="810" cy="92" rx="40" ry="24"/>
+      </g>
+      <!-- Laut Pantai Cemagi -->
+      <path class="wave-anim" d="M-40 580 Q 160 545 360 580 T 760 580 T 1160 580 T 1400 580 L 1400 720 L -40 720 Z" fill="#5DADE2" opacity="0.55"/>
+      <path d="M-20 620 Q 200 595 420 620 T 860 620 T 1340 620 L 1340 720 L -20 720 Z" fill="#2E86C1" opacity="0.5"/>
+      <!-- Pasir Pantai -->
+      <path d="M0 645 Q 320 615 640 650 T 1280 635 L 1280 720 L 0 720 Z" fill="#F9E79F" opacity="0.8"/>
+      <!-- Kincir Angin Pesisir Kiri -->
+      <g transform="translate(110, 445)">
+        <rect x="-5" y="0" width="10" height="190" fill="#0B3C5D" opacity="0.35"/>
+        <g class="spin-slow">
+          <path d="M0 0 L-8 -68 L8 -68 Z" fill="#FFFFFF" stroke="#0B3C5D" stroke-width="2" opacity="0.8"/>
+          <path d="M0 0 L58 32 L50 46 Z" fill="#FFFFFF" stroke="#0B3C5D" stroke-width="2" opacity="0.8"/>
+          <path d="M0 0 L-58 32 L-50 46 Z" fill="#FFFFFF" stroke="#0B3C5D" stroke-width="2" opacity="0.8"/>
+        </g>
+        <circle cx="0" cy="0" r="8" fill="#0B3C5D" opacity="0.6"/>
+      </g>
+      <!-- Kincir Angin Pesisir Kanan -->
+      <g transform="translate(1165, 470) scale(0.8)">
+        <rect x="-5" y="0" width="10" height="190" fill="#0B3C5D" opacity="0.35"/>
+        <g class="spin-slow">
+          <path d="M0 0 L-8 -68 L8 -68 Z" fill="#FFFFFF" stroke="#0B3C5D" stroke-width="2" opacity="0.8"/>
+          <path d="M0 0 L58 32 L50 46 Z" fill="#FFFFFF" stroke="#0B3C5D" stroke-width="2" opacity="0.8"/>
+          <path d="M0 0 L-58 32 L-50 46 Z" fill="#FFFFFF" stroke="#0B3C5D" stroke-width="2" opacity="0.8"/>
+        </g>
+        <circle cx="0" cy="0" r="8" fill="#0B3C5D" opacity="0.6"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- ===== HEADER ATAS ===== -->
+  <header id="top-bar">
+    <div class="brand-mini">
+      <span>💡 PIJAR Energi</span>
+      <span id="student-badge" style="font-size:0.8em;color:#1E8449;display:none;"></span>
+    </div>
+
+    <div class="battery-wrap" title="Indikator Daya PIJAR">
+      <span>⚡ Daya PIJAR</span>
+      <div class="battery-body"><div class="battery-fill" id="battery-fill"></div></div>
+      <div class="battery-tip"></div>
+      <span id="battery-pct">0%</span>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn-chip" id="btn-speak" type="button" title="Bacakan teks layar ini">🔊 Bacakan</button>
+      <button class="btn-chip active" id="btn-sound" type="button" title="Efek suara on/off">🔔 Suara: ON</button>
+      <button class="btn-chip" id="btn-teacher" type="button" title="Mode Guru (PIN 1234)">👩‍🏫 Mode Guru</button>
+      <button class="btn-chip danger" id="btn-reset" type="button" title="Hapus data dan mulai murid baru">🔄 Murid Baru</button>
+    </div>
+  </header>
+
+  <!-- ===== KONTEN UTAMA ===== -->
+  <main id="main-content">
+
+    <!-- LAYAR 1: SAMPUL DAN IDENTITAS -->
+    <section class="screen active" id="screen-cover" data-title="Sampul dan Identitas">
+      <div class="card" style="margin:auto;max-width:960px;width:100%;">
+        <div class="pijar-bubble">
+          <div class="mascot-slot"></div>
+          <div class="pijar-text">Halo, teman-teman! Ayo jelajahi energi di sekitar kita. Isi namamu dulu ya, supaya Si Pijar bisa menyapamu!</div>
+        </div>
+        <h1 class="title">PIJAR Energi: Pusat Interaktif Jelajah dan Ragam Energi</h1>
+        <p class="lead" style="margin-bottom:10px;font-weight:bold;color:#1D5B79;">IPAS Kelas VI (Fase C) • SD Negeri 3 Cemagi • Durasi 70 Menit</p>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="in-name">Nama Lengkap</label>
+            <input type="text" id="in-name" placeholder="Contoh: Ni Made Sari" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="in-class">Kelas</label>
+            <input type="text" id="in-class" placeholder="Contoh: VI A" value="VI" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="in-absen">Nomor Absen</label>
+            <input type="number" id="in-absen" min="1" max="50" placeholder="Contoh: 12">
+          </div>
+          <div class="field">
+            <label for="in-group">Kelompok (1–5)</label>
+            <select id="in-group">
+              <option value="">-- Pilih Kelompok --</option>
+              <option value="1">Kelompok 1</option>
+              <option value="2">Kelompok 2</option>
+              <option value="3">Kelompok 3</option>
+              <option value="4">Kelompok 4</option>
+              <option value="5">Kelompok 5</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="greet-preview" class="feedback-banner ok" style="margin-bottom:12px;"></div>
+
+        <div style="text-align:center;margin-top:10px;">
+          <button class="btn btn-green" id="btn-start" type="button" disabled style="min-width:260px;font-size:clamp(18px,2.2vw,30px);">🚀 MULAI PETUALANGAN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYAR 2: PETA POS -->
+    <section class="screen" id="screen-map" data-title="Peta Pos Petualangan">
+      <div class="pijar-bubble">
+        <div class="mascot-slot"></div>
+        <div class="pijar-text" id="map-greeting">Pilih Pos yang sudah terbuka! Setiap selesai satu pos, Daya PIJAR akan bertambah.</div>
+      </div>
+      <h2 class="pos-title">🗺️ Peta Pos Petualangan Pesisir Cemagi</h2>
+      <div class="map-grid" id="map-grid"></div>
+    </section>
+
+    <!-- POS 1: TUJUAN PEMBELAJARAN -->
+    <section class="screen" id="screen-pos1" data-title="Pos 1: Tujuan Pembelajaran">
+      <h2 class="pos-title">🎯 Pos 1: Tujuan Pembelajaran <span class="badge-durasi">⏱ 1 menit</span></h2>
+      <div class="pijar-bubble">
+        <div class="mascot-slot"></div>
+        <div class="pijar-text">Hari ini ada 3 misi seru! Tekan tombol di bawah untuk membuka misi satu per satu.</div>
+      </div>
+      <div id="misi-list" style="display:flex;flex-direction:column;gap:12px;margin-bottom:14px;"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btn-next-misi" type="button">✨ Buka Misi Berikutnya</button>
+        <button class="btn btn-green" id="btn-done-pos1" type="button" style="display:none;">✅ Saya Siap Belajar (Selesaikan Pos 1)</button>
+      </div>
+    </section>
+
+    <!-- POS 2: PETUNJUK PENGGUNAAN -->
+    <section class="screen" id="screen-pos2" data-title="Pos 2: Petunjuk Penggunaan">
+      <h2 class="pos-title">🧭 Pos 2: Petunjuk Penggunaan <span class="badge-durasi">⏱ 1 menit</span></h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="card">
+          <h3 style="color:var(--navy);margin-bottom:8px;font-size:clamp(17px,1.9vw,25px);">🔘 Fungsi Tombol</h3>
+          <ul style="font-size:clamp(14px,1.55vw,21px);line-height:1.65;padding-left:20px;">
+            <li><strong>◀ Kembali</strong>: Ke layar sebelumnya.</li>
+            <li><strong>🗺 Peta Pos</strong>: Kembali ke menu 10 Pos.</li>
+            <li><strong>Lanjut ▶</strong>: Ke Pos berikutnya.</li>
+            <li><strong>🔊 Bacakan</strong>: Membaca teks layar dengan suara.</li>
+            <li><strong>🔔 Suara</strong>: Nyalakan atau matikan efek suara.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--navy);margin-bottom:8px;font-size:clamp(17px,1.9vw,25px);">👥 Peran Kelompok (4 Orang)</h3>
+          <ul style="font-size:clamp(14px,1.55vw,21px);line-height:1.65;padding-left:20px;">
+            <li><strong>Ketua</strong>: Mengatur jalannya diskusi kelompok.</li>
+            <li><strong>Pencatat</strong>: Menulis hasil diskusi & alasan.</li>
+            <li><strong>Penempel</strong>: Menggunting & menempel gambar rapi.</li>
+            <li><strong>Pelapor</strong>: Menyampaikan hasil ke depan kelas.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card" style="background:#FFF9DB;border-color:var(--orange);margin-bottom:12px;">
+        <p class="body-text"><strong>🎬 Aturan Menonton:</strong> Fokus, tenang, dan siap menjawab pertanyaan. &nbsp;|&nbsp; <strong>✂️ Keamanan Gunting:</strong> Gunakan gunting dengan hati-hati, jangan diarahkan ke teman, dan rapikan potongan kertas setelah selesai!</p>
+      </div>
+      <div>
+        <button class="btn btn-green" id="btn-done-pos2" type="button">✅ Saya Mengerti (Selesaikan Pos 2)</button>
+      </div>
+    </section>
+
+    <!-- POS 3: APERSEPSI -->
+    <section class="screen" id="screen-pos3" data-title="Pos 3: Apersepsi">
+      <h2 class="pos-title">💡 Pos 3: Apersepsi <span class="badge-durasi">⏱ 4 menit</span></h2>
+      <div class="pijar-bubble">
+        <div class="mascot-slot"></div>
+        <div class="pijar-text">Klik gambar <strong>lampu</strong> dan <strong>motor</strong> untuk membuka petunjuk! Lalu tonton video pemantiknya.</div>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <button class="card" id="btn-clue-lamp" type="button" style="cursor:pointer;text-align:center;">
+          <svg viewBox="0 0 120 120" width="90" height="90" aria-label="Gambar lampu pijar">
+            <circle cx="60" cy="48" r="32" fill="#FDE047" stroke="#0B3C5D" stroke-width="5"/>
+            <rect x="46" y="78" width="28" height="22" rx="6" fill="#90A4AE" stroke="#0B3C5D" stroke-width="4"/>
+            <path d="M50 56 Q60 32 70 56" fill="none" stroke="#D35400" stroke-width="4"/>
+          </svg>
+          <div style="font-weight:bold;font-size:clamp(16px,1.8vw,24px);color:var(--navy);">Klik: Mengapa lampu bisa menyala?</div>
+          <div id="clue-lamp" class="feedback-banner ok"></div>
+        </button>
+
+        <button class="card" id="btn-clue-motor" type="button" style="cursor:pointer;text-align:center;">
+          <svg viewBox="0 0 140 120" width="105" height="90" aria-label="Gambar sepeda motor">
+            <circle cx="35" cy="82" r="22" fill="#37474F" stroke="#0B3C5D" stroke-width="4"/>
+            <circle cx="105" cy="82" r="22" fill="#37474F" stroke="#0B3C5D" stroke-width="4"/>
+            <path d="M35 82 L60 52 L98 52 L105 82" fill="none" stroke="#D35400" stroke-width="9" stroke-linecap="round"/>
+            <rect x="56" y="38" width="28" height="16" rx="5" fill="#F39C12" stroke="#0B3C5D" stroke-width="3"/>
+          </svg>
+          <div style="font-weight:bold;font-size:clamp(16px,1.8vw,24px);color:var(--navy);">Klik: Mengapa motor perlu bensin?</div>
+          <div id="clue-motor" class="feedback-banner warn"></div>
+        </button>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <a class="btn btn-orange" id="link-video-pemantik" href="https://vt.tiktok.com/ZSG342mXN/" target="_blank" rel="noopener noreferrer">🎬 Tonton Video Pemantik</a>
+          <span style="font-size:clamp(14px,1.4vw,19px);color:#455A64;">Pertanyaan: <strong>Dari mana asalnya? Apa satu sumber energi yang kamu lihat?</strong></span>
+        </div>
+        <div class="field">
+          <label for="in-apersepsi">Catatan Singkat: Satu sumber energi yang kamu lihat</label>
+          <input type="text" id="in-apersepsi" placeholder="Contoh: Matahari, angin, atau bensin...">
+        </div>
+        <button class="btn btn-green" id="btn-done-pos3" type="button" style="margin-top:10px;">✅ Selesaikan Pos 3</button>
+      </div>
+    </section>
+
+    <!-- POS 4: JELAJAH MATERI -->
+    <section class="screen" id="screen-pos4" data-title="Pos 4: Jelajah Materi">
+      <h2 class="pos-title">📚 Pos 4: Jelajah Materi <span class="badge-durasi">⏱ 10 menit</span></h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
+        <a class="btn btn-primary" href="https://canva.link/yr0vqldbxexi2u2" target="_blank" rel="noopener noreferrer">📖 Buka Bahan Ajar</a>
+        <label class="btn btn-gold" style="cursor:pointer;">
+          🎥 Pilih Video MP4 Lokal (Opsional)
+          <input type="file" id="in-local-video" accept="video/mp4,video/*" style="display:none;">
+        </label>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div class="card">
+          <h3 style="color:var(--navy);margin-bottom:6px;">a. Apa itu Energi?</h3>
+          <p style="font-size:clamp(14px,1.5vw,20px);">Energi adalah kemampuan untuk melakukan usaha atau kerja.</p>
+        </div>
+        <div class="card" style="background:var(--green-bg);border-color:var(--green);">
+          <span class="tag-renew">🌿 TERBARUKAN</span>
+          <p style="font-size:clamp(14px,1.5vw,20px);margin-top:6px;">Dapat tersedia kembali secara alami: <strong>matahari, angin, air, panas bumi, biomassa</strong> (perlu dikelola agar lestari).</p>
+        </div>
+        <div class="card" style="background:var(--orange-bg);border-color:var(--orange);">
+          <span class="tag-nonrenew">🔥 TIDAK TERBARUKAN</span>
+          <p style="font-size:clamp(14px,1.5vw,20px);margin-top:6px;">Jumlahnya terbatas dan sangat lama terbentuk: <strong>minyak bumi, batu bara, gas alam</strong>.</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="card">
+          <h3 style="color:var(--navy);margin-bottom:6px;">d. Tentang Listrik</h3>
+          <p style="font-size:clamp(14px,1.5vw,20px);">Listrik <strong>bukan</strong> sumber energi asal; listrik dihasilkan dari sumber energi terbarukan maupun tidak terbarukan.</p>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--green);margin-bottom:6px;">e. Manfaat Hemat Energi</h3>
+          <p style="font-size:clamp(14px,1.5vw,20px);">Menjaga lingkungan tetap bersih, mengurangi polusi, menghemat biaya, dan melestarikan bumi untuk masa depan.</p>
+        </div>
+      </div>
+
+      <div class="card" id="video-player-box" style="display:none;margin-bottom:12px;">
+        <video id="local-video" controls style="width:100%;max-height:280px;border-radius:12px;background:#000;"></video>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+          <button class="btn btn-gold" type="button" onclick="pauseGuess(1)">⏸ Jeda dan Tebak 1</button>
+          <button class="btn btn-gold" type="button" onclick="pauseGuess(2)">⏸ Jeda dan Tebak 2</button>
+          <button class="btn btn-gold" type="button" onclick="pauseGuess(3)">⏸ Jeda dan Tebak 3</button>
+        </div>
+        <div id="guess-banner" class="feedback-banner ok"></div>
+      </div>
+
+      <div>
+        <button class="btn btn-green" id="btn-done-pos4" type="button">✅ Kami Sudah Membaca Materi (Selesaikan Pos 4)</button>
+      </div>
+    </section>
+
+    <!-- POS 5: KENALI SUMBER ENERGI -->
+    <section class="screen" id="screen-pos5" data-title="Pos 5: Kenali Sumber Energi">
+      <h2 class="pos-title">🃏 Pos 5: Kenali Sumber Energi <span class="badge-durasi">⏱ 9 menit</span></h2>
+      <div class="pijar-bubble">
+        <div class="mascot-slot"></div>
+        <div class="pijar-text">Diskusikan: <em>"Sumber ini bisa habis atau tidak? Apa alasanmu?"</em> Tekan <strong>Kami sudah berdiskusi</strong> untuk membuka jawaban!</div>
+      </div>
+      <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <button class="btn btn-gold" id="btn-unlock-cards" type="button">💬 Kami Sudah Berdiskusi (Buka Jawaban)</button>
+        <span id="flip-status" style="font-weight:bold;color:var(--navy);font-size:clamp(14px,1.5vw,20px);"></span>
+      </div>
+      <div class="flip-grid" id="flip-grid"></div>
+      <div style="margin-top:12px;">
+        <button class="btn btn-green" id="btn-done-pos5" type="button" disabled>✅ Selesaikan Pos 5</button>
+      </div>
+    </section>
+
+    <!-- POS 6: SERET KE KELOMPOKNYA -->
+    <section class="screen" id="screen-pos6" data-title="Pos 6: Seret ke Kelompoknya">
+      <h2 class="pos-title">🧲 Pos 6: Seret ke Kelompoknya <span class="badge-durasi">⏱ 6 menit</span></h2>
+      <p class="lead" style="margin-bottom:8px;">Seret kartu (mouse/sentuhan) atau <strong>ketuk kartu lalu ketuk kotak</strong> tujuan!</p>
+      <div class="drag-pool" id="drag-pool"></div>
+      <div class="drop-zones">
+        <div class="drop-box renew" id="zone-renew" data-type="renew">
+          <h3 style="color:var(--green);">🌿 TERBARUKAN</h3>
+          <div class="drop-items" id="items-renew"></div>
+        </div>
+        <div class="drop-box nonrenew" id="zone-nonrenew" data-type="nonrenew">
+          <h3 style="color:var(--orange);">🔥 TIDAK TERBARUKAN</h3>
+          <div class="drop-items" id="items-nonrenew"></div>
+        </div>
+      </div>
+      <div id="drag-feedback" class="feedback-banner"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;">
+        <button class="btn btn-primary" id="btn-check-drag" type="button">✔ Cek Jawaban</button>
+        <button class="btn btn-orange" id="btn-reset-drag" type="button">🔄 Ulangi</button>
+        <button class="btn btn-green" id="btn-done-pos6" type="button" style="display:none;">✅ Lanjut (Selesaikan Pos 6)</button>
+      </div>
+    </section>
+
+    <!-- POS 7: AKSI HEMAT ENERGI -->
+    <section class="screen" id="screen-pos7" data-title="Pos 7: Aksi Hemat Energi">
+      <h2 class="pos-title">⚡ Pos 7: Aksi Hemat Energi <span class="badge-durasi">⏱ 5 menit</span></h2>
+      <div class="card" style="background:#FFF9DB;border-color:var(--orange);margin-bottom:12px;">
+        <p class="lead"><strong>Kasus:</strong> "Kipas angin di kelas masih menyala saat kelas kosong. Apa yang akan kamu lakukan?"</p>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;" id="aksi-options"></div>
+        <div class="field" style="margin-bottom:10px;">
+          <label for="in-aksi-custom">Atau tulis aksimu sendiri (opsional):</label>
+          <input type="text" id="in-aksi-custom" placeholder="Contoh: Mengingatkan teman untuk mematikan keran air...">
+        </div>
+        <div class="field">
+          <label for="in-aksi-reason">Wajib: Tulis alasan mengapa kamu memilih aksi tersebut!</label>
+          <textarea id="in-aksi-reason" rows="2" placeholder="Karena dengan menghemat energi..."></textarea>
+        </div>
+        <div id="aksi-feedback" class="feedback-banner warn"></div>
+        <button class="btn btn-green" id="btn-done-pos7" type="button" style="margin-top:12px;">✅ Simpan & Selesaikan Pos 7</button>
+      </div>
+    </section>
+
+    <!-- POS 8: LKPD KELOMPOK -->
+    <section class="screen" id="screen-pos8" data-title="Pos 8: LKPD Kelompok">
+      <h2 class="pos-title">✂️ Pos 8: LKPD Kelompok <span class="badge-durasi">⏱ 25 menit</span></h2>
+      <div class="card" style="margin-bottom:12px;">
+        <p class="lead" style="margin-bottom:10px;"><strong>Langkah:</strong> 1. Gunting → 2. Kelompokkan → 3. Tempel → 4. Presentasi</p>
+        <a class="btn btn-primary" id="link-lkpd" href="https://canva.link/c7dcapsnjmlipu1" target="_blank" rel="noopener noreferrer">📄 Buka LKPD Kelompok</a>
+        <span id="lkpd-status" style="margin-left:10px;font-weight:bold;color:var(--orange);">Belum dibuka</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="card" style="text-align:center;">
+          <h3 style="color:var(--navy);">⏰ Timer Kerja Kelompok (13 menit)</h3>
+          <div class="timer-display" id="timer-work">13:00</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-green" type="button" onclick="toggleTimer('work')">▶ Mulai/Jeda</button>
+            <button class="btn btn-white" type="button" onclick="resetTimer('work', 780)">↺ Reset</button>
+          </div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <h3 style="color:var(--navy);">🎤 Timer Presentasi 5 Kelompok (12 menit)</h3>
+          <div class="timer-display" id="timer-pres">12:00</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-green" type="button" onclick="toggleTimer('pres')">▶ Mulai/Jeda</button>
+            <button class="btn btn-white" type="button" onclick="resetTimer('pres', 720)">↺ Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <label style="display:flex;align-items:center;gap:10px;font-size:clamp(16px,1.8vw,24px);font-weight:bold;color:var(--navy);cursor:pointer;">
+          <input type="checkbox" id="chk-presentasi" style="width:24px;height:24px;">
+          Kelompok kami sudah presentasi
+        </label>
+        <div id="pos8-feedback" class="feedback-banner warn"></div>
+        <button class="btn btn-green" id="btn-done-pos8" type="button" style="margin-top:10px;">✅ Selesaikan Pos 8</button>
+      </div>
+    </section>
+
+    <!-- POS 9: REFLEKSI -->
+    <section class="screen" id="screen-pos9" data-title="Pos 9: Refleksi">
+      <h2 class="pos-title">💭 Pos 9: Refleksi <span class="badge-durasi">⏱ 3 menit</span></h2>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="form-grid">
+          <div class="field">
+            <label for="in-ref-action">Satu aksi hematku adalah...</label>
+            <input type="text" id="in-ref-action" placeholder="Contoh: Mematikan lampu saat siang">
+          </div>
+          <div class="field">
+            <label for="in-ref-reason">karena...</label>
+            <input type="text" id="in-ref-reason" placeholder="Contoh: Menghemat listrik dan menjaga bumi">
+          </div>
+        </div>
+        <p style="font-weight:bold;color:var(--navy);text-align:center;font-size:clamp(15px,1.6vw,22px);">Bagaimana perasaanmu hari ini?</p>
+        <div class="mood-row">
+          <button class="mood-btn" type="button" data-mood="Senang 😄">😄 Senang</button>
+          <button class="mood-btn" type="button" data-mood="Biasa 🙂">🙂 Biasa</button>
+          <button class="mood-btn" type="button" data-mood="Bingung 🤔">🤔 Bingung</button>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+          <button class="btn btn-gold" id="btn-save-png" type="button">🖼️ Simpan sebagai Gambar (PNG)</button>
+          <button class="btn btn-green" id="btn-done-pos9" type="button">✅ Selesaikan Pos 9</button>
+        </div>
+        <div id="ref-feedback" class="feedback-banner"></div>
+      </div>
+      <canvas id="ref-canvas" width="900" height="500" style="display:none;"></canvas>
+    </section>
+
+    <!-- POS 10: POST TEST -->
+    <section class="screen" id="screen-pos10" data-title="Pos 10: Post Test">
+      <h2 class="pos-title">🏆 Pos 10: Post Test <span class="badge-durasi">⏱ 5 menit</span></h2>
+      <div id="posttest-locked" class="card" style="display:none;background:var(--orange-bg);border-color:var(--orange);">
+        <p class="lead">🔒 Pos 10 masih terkunci. Selesaikan <strong>Pos 8 (LKPD)</strong> dan <strong>Pos 9 (Refleksi)</strong> terlebih dahulu ya!</p>
+      </div>
+      <div id="posttest-area" class="card" style="text-align:center;">
+        <div class="pijar-bubble" style="justify-content:center;">
+          <div class="mascot-slot"></div>
+          <div class="pijar-text" id="pt-greeting">Semangat mengerjakan! Kerjakan sendiri dengan jujur.</div>
+        </div>
+        <p class="lead" style="margin-bottom:14px;"><strong>"Kerjakan sendiri dengan jujur"</strong></p>
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
+          <a class="btn btn-primary" href="https://wordwall.net/resource/119493337?wwmethod=link&wwshareintent=student" target="_blank" rel="noopener noreferrer">📝 Kerjakan Post Test</a>
+          <button class="btn btn-green" id="btn-done-pos10" type="button">🎉 Saya Sudah Selesai</button>
+        </div>
+      </div>
+
+      <!-- PENUTUP MERIAH DESA CEMAGI MENYALA -->
+      <div id="village-ending" class="village-glow" style="display:none;margin-top:12px;">
+        <h2 style="font-size:clamp(22px,3vw,40px);color:#FDE047;margin-bottom:8px;" id="ending-title">Selamat! Kamu Penjaga Energi Cemagi!</h2>
+        <svg viewBox="0 0 800 180" style="width:100%;max-height:170px;" aria-label="Animasi lampu desa Cemagi menyala terang">
+          <!-- Rumah-rumah desa -->
+          <g fill="#1B2631" stroke="#FDE047" stroke-width="2">
+            <rect x="80" y="95" width="90" height="70" rx="6"/><polygon points="70,95 125,55 180,95"/>
+            <rect x="240" y="100" width="90" height="65" rx="6"/><polygon points="230,100 285,60 340,100"/>
+            <rect x="400" y="85" width="110" height="80" rx="6"/><polygon points="390,85 455,40 520,85"/>
+            <rect x="590" y="98" width="95" height="67" rx="6"/><polygon points="580,98 637,58 695,98"/>
+          </g>
+          <!-- Jendela & Lampu Menyala -->
+          <g class="lamp-pulse" fill="#FDE047">
+            <rect x="108" y="115" width="34" height="28" rx="4"/>
+            <rect x="268" y="118" width="34" height="26" rx="4"/>
+            <rect x="435" y="105" width="40" height="32" rx="4"/>
+            <rect x="620" y="116" width="36" height="26" rx="4"/>
+            <circle cx="125" cy="40" r="14"/><circle cx="285" cy="45" r="14"/>
+            <circle cx="455" cy="24" r="16"/><circle cx="637" cy="42" r="14"/>
+          </g>
+        </svg>
+        <p style="font-size:clamp(15px,1.8vw,24px);margin-top:6px;">Baterai <strong>Daya PIJAR 100%</strong>! Terima kasih sudah menjadi pahlawan hemat energi untuk Desa Cemagi dan bumi kita! 🌟</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== NAVIGASI BAWAH TETAP ===== -->
+  <nav id="bottom-nav" aria-label="Navigasi utama">
+    <div class="nav-group">
+      <button class="nav-btn" id="nav-prev" type="button">◀ Kembali</button>
+      <button class="nav-btn" id="nav-map" type="button">🗺 Peta Pos</button>
+    </div>
+    <span id="nav-indicator" style="color:white;font-weight:bold;font-size:clamp(13px,1.4vw,19px);">Sampul</span>
+    <div class="nav-group">
+      <button class="nav-btn next-btn" id="nav-next" type="button">Lanjut ▶</button>
+    </div>
+  </nav>
+</div>
+
+<!-- ===== MODAL MODE GURU ===== -->
+<div class="modal-backdrop" id="modal-teacher">
+  <div class="modal-box">
+    <h2 style="color:var(--navy);margin-bottom:10px;">👩‍🏫 Mode Guru</h2>
+    <p style="margin-bottom:12px;font-size:18px;">Masukkan kode PIN Guru untuk membuka semua pos sekaligus:</p>
+    <input type="password" id="in-pin" placeholder="Kode PIN (1234)" style="width:100%;padding:12px;font-size:22px;text-align:center;border:3px solid var(--navy);border-radius:12px;margin-bottom:10px;">
+    <div id="pin-msg" style="color:var(--orange);font-weight:bold;margin-bottom:10px;"></div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="btn btn-green" id="btn-submit-pin" type="button">Buka Semua Pos</button>
+      <button class="btn btn-white" id="btn-close-modal" type="button">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   PIJAR ENERGI — LOGIKA INTERAKTIF LENGKAP (TANPA PUSTAKA EKSTERNAL)
+   ===================================================================== */
+
+const STORAGE_KEY = 'pijar_energi_cemagi_v1';
+
+// Daftar layar berurutan
+const SCREENS = [
+  'screen-cover', 'screen-map',
+  'screen-pos1', 'screen-pos2', 'screen-pos3', 'screen-pos4', 'screen-pos5',
+  'screen-pos6', 'screen-pos7', 'screen-pos8', 'screen-pos9', 'screen-pos10'
+];
+
+const POS_META = [
+  { id: 1, title: 'Tujuan Pembelajaran', time: '1 menit', icon: '🎯' },
+  { id: 2, title: 'Petunjuk Penggunaan', time: '1 menit', icon: '🧭' },
+  { id: 3, title: 'Apersepsi', time: '4 menit', icon: '💡' },
+  { id: 4, title: 'Jelajah Materi', time: '10 menit', icon: '📚' },
+  { id: 5, title: 'Kenali Sumber Energi', time: '9 menit', icon: '🃏' },
+  { id: 6, title: 'Seret ke Kelompoknya', time: '6 menit', icon: '🧲' },
+  { id: 7, title: 'Aksi Hemat Energi', time: '5 menit', icon: '⚡' },
+  { id: 8, title: 'LKPD Kelompok', time: '25 menit', icon: '✂️' },
+  { id: 9, title: 'Refleksi', time: '3 menit', icon: '💭' },
+  { id: 10, title: 'Post Test', time: '5 menit', icon: '🏆' }
+];
+
+const ENERGY_ITEMS = [
+  { id: 'matahari', name: 'Matahari', icon: '☀️', type: 'renew', desc: 'Tersedia kembali secara alami setiap hari.' },
+  { id: 'angin', name: 'Angin', icon: '💨', type: 'renew', desc: 'Selalu bertiup dan bisa menggerakkan kincir.' },
+  { id: 'air', name: 'Air', icon: '💧', type: 'renew', desc: 'Mengalir melalui siklus air di alam.' },
+  { id: 'panasbumi', name: 'Panas Bumi', icon: '🌋', type: 'renew', desc: 'Panas alami dari dalam bumi.' },
+  { id: 'biomassa', name: 'Biomassa', icon: '🌿', type: 'renew', desc: 'Dari sisa tumbuhan/hewan; perlu dikelola agar lestari.' },
+  { id: 'minyak', name: 'Minyak Bumi', icon: '🛢️', type: 'nonrenew', desc: 'Terbatas dan butuh jutaan tahun untuk terbentuk.' },
+  { id: 'batubara', name: 'Batu Bara', icon: '🪨', type: 'nonrenew', desc: 'Sumber fosil yang akan habis jika terus dipakai.' },
+  { id: 'gas', name: 'Gas Alam', icon: '🔥', type: 'nonrenew', desc: 'Terbatas di dalam bumi dan tidak cepat pulih.' }
+];
+
+const MISI_TEXTS = [
+  '1. Melalui video dan diskusi, murid mampu mengidentifikasi sumber energi terbarukan dan tidak terbarukan dengan benar (minimal 90%).',
+  '2. Melalui kegiatan menggunting dan menempel gambar, murid mampu mengklasifikasikan sumber energi beserta cara penghematannya dengan benar (minimal 90%).',
+  '3. Melalui refleksi, murid mampu menentukan minimal satu cara hemat energi di rumah atau sekolah beserta alasannya.'
+];
+
+// State aplikasi
+let state = {
+  student: { name: '', kelas: 'VI', absen: '', group: '' },
+  donePos: [],
+  teacherMode: false,
+  soundOn: true,
+  currentScreen: 'screen-cover',
+  lkpdOpened: false,
+  mood: ''
+};
+
+// ===== INJEKSI SVG MASKOT SI PIJAR =====
+const PIJAR_SVG = `
+<svg viewBox="0 0 100 110" aria-label="Maskot Si Pijar">
+  <g stroke="#F39C12" stroke-width="5" stroke-linecap="round">
+    <line x1="50" y1="6" x2="50" y2="16"/>
+    <line x1="16" y1="22" x2="23" y2="29"/>
+    <line x1="84" y1="22" x2="77" y2="29"/>
+    <line x1="8" y1="50" x2="18" y2="50"/>
+    <line x1="92" y1="50" x2="82" y2="50"/>
+  </g>
+  <circle cx="50" cy="50" r="30" fill="#FDE047" stroke="#0B3C5D" stroke-width="4"/>
+  <rect x="37" y="76" width="26" height="18" rx="6" fill="#90A4AE" stroke="#0B3C5D" stroke-width="4"/>
+  <line x1="40" y1="84" x2="60" y2="84" stroke="#0B3C5D" stroke-width="3"/>
+  <circle cx="40" cy="46" r="4" fill="#0B3C5D"/>
+  <circle cx="60" cy="46" r="4" fill="#0B3C5D"/>
+  <path d="M39 58 Q50 68 61 58" fill="none" stroke="#0B3C5D" stroke-width="4" stroke-linecap="round"/>
+</svg>`;
+
+// ===== EFEK SUARA (WEB AUDIO API) =====
+let audioCtx = null;
+function playTone(freq = 520, duration = 0.14, type = 'sine') {
+  if (!state.soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+function playSuccess() { playTone(523, 0.12); setTimeout(() => playTone(659, 0.14), 100); setTimeout(() => playTone(784, 0.22), 200); }
+function playError() { playTone(220, 0.22, 'sawtooth'); }
+
+// ===== PEMBACA LAYAR (WEB SPEECH API) =====
+function speakCurrentScreen() {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const active = document.querySelector('.screen.active');
+  if (!active) return;
+  const text = active.innerText.replace(/\s+/g, ' ').trim();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'id-ID';
+  utter.rate = 0.95;
+  window.speechSynthesis.speak(utter);
+}
+
+// ===== PENYIMPANAN LOCALSTORAGE =====
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = Object.assign(state, JSON.parse(raw));
+  } catch (e) {}
+}
+
+// ===== NAVIGASI & UI =====
+function updateBattery() {
+  const pct = Math.round((state.donePos.length / 10) * 100);
+  document.getElementById('battery-fill').style.width = pct + '%';
+  document.getElementById('battery-pct').textContent = pct + '%';
+}
+
+function updateStudentBadge() {
+  const badge = document.getElementById('student-badge');
+  if (state.student.name) {
+    badge.style.display = 'inline';
+    badge.textContent = `• ${state.student.name} (Kel. ${state.student.group})`;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function isPosUnlocked(posNum) {
+  if (state.teacherMode) return true;
+  if (posNum === 1) return true;
+  if (posNum === 10) return state.donePos.includes(8) && state.donePos.includes(9);
+  return state.donePos.includes(posNum - 1);
+}
+
+function markPosDone(posNum) {
+  if (!state.donePos.includes(posNum)) {
+    state.donePos.push(posNum);
+    playSuccess();
+  }
+  updateBattery();
+  renderMap();
+  saveState();
+}
+
+function showScreen(screenId) {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(screenId);
+  if (!target) return;
+  target.classList.add('active');
+  state.currentScreen = screenId;
+  document.getElementById('main-content').scrollTop = 0;
+
+  const idx = SCREENS.indexOf(screenId);
+  document.getElementById('nav-indicator').textContent = target.dataset.title || '';
+  document.getElementById('nav-prev').disabled = (idx <= 0);
+  document.getElementById('nav-next').disabled = (idx >= SCREENS.length - 1);
+
+  if (screenId === 'screen-map') renderMap();
+  if (screenId === 'screen-pos10') updatePostTestGate();
+  playTone(440, 0.08);
+  saveState();
+}
+
+function renderMap() {
+  const grid = document.getElementById('map-grid');
+  grid.innerHTML = '';
+  const greet = document.getElementById('map-greeting');
+  if (state.student.name) {
+    greet.textContent = `Halo, ${state.student.name} (Kelompok ${state.student.group})! Pilih Pos yang terbuka. Selesai: ${state.donePos.length}/10 pos.`;
+  }
+  POS_META.forEach(p => {
+    const unlocked = isPosUnlocked(p.id);
+    const done = state.donePos.includes(p.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pos-node' + (done ? ' done' : '') + (!unlocked ? ' locked' : '');
+    btn.innerHTML = `
+      ${done ? '<span class="pos-check">✓</span>' : ''}
+      <div class="pos-num">${p.id}</div>
+      <div class="pos-name">${p.icon} ${p.title}</div>
+      <div class="pos-time">${unlocked ? p.time : '🔒 Terkunci'}</div>
+    `;
+    btn.onclick = () => {
+      if (unlocked) showScreen('screen-pos' + p.id);
+      else playError();
+    };
+    grid.appendChild(btn);
+  });
+}
+
+// ===== LAYAR 1: VALIDASI IDENTITAS =====
+function checkIdentity() {
+  const name = document.getElementById('in-name').value.trim();
+  const kelas = document.getElementById('in-class').value.trim();
+  const absen = document.getElementById('in-absen').value.trim();
+  const group = document.getElementById('in-group').value;
+  const ok = name && kelas && absen && group;
+  document.getElementById('btn-start').disabled = !ok;
+  const greet = document.getElementById('greet-preview');
+  if (ok) {
+    greet.classList.add('show');
+    greet.textContent = `Halo, ${name}! Siap menjelajahi energi bersama Kelompok ${group}?`;
+  } else {
+    greet.classList.remove('show');
+  }
+}
+
+['in-name', 'in-class', 'in-absen', 'in-group'].forEach(id => {
+  document.getElementById(id).addEventListener('input', checkIdentity);
+  document.getElementById(id).addEventListener('change', checkIdentity);
+});
+
+document.getElementById('btn-start').addEventListener('click', () => {
+  state.student = {
+    name: document.getElementById('in-name').value.trim(),
+    kelas: document.getElementById('in-class').value.trim(),
+    absen: document.getElementById('in-absen').value.trim(),
+    group: document.getElementById('in-group').value
+  };
+  updateStudentBadge();
+  playSuccess();
+  showScreen('screen-map');
+});
+
+// ===== POS 1: MISI SATU PER SATU =====
+let misiCount = 0;
+function showNextMisi() {
+  if (misiCount >= MISI_TEXTS.length) return;
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.style.borderColor = 'var(--green)';
+  card.innerHTML = `<p class="lead"><strong>Misi ${MISI_TEXTS[misiCount]}</strong></p>`;
+  document.getElementById('misi-list').appendChild(card);
+  misiCount++;
+  playTone(540 + misiCount * 80, 0.14);
+  if (misiCount >= MISI_TEXTS.length) {
+    document.getElementById('btn-next-misi').style.display = 'none';
+    document.getElementById('btn-done-pos1').style.display = 'inline-flex';
+  }
+}
+document.getElementById('btn-next-misi').addEventListener('click', showNextMisi);
+document.getElementById('btn-done-pos1').addEventListener('click', () => { markPosDone(1); showScreen('screen-pos2'); });
+
+// ===== POS 2 =====
+document.getElementById('btn-done-pos2').addEventListener('click', () => { markPosDone(2); showScreen('screen-pos3'); });
+
+// ===== POS 3: APERSEPSI =====
+document.getElementById('btn-clue-lamp').addEventListener('click', () => {
+  const el = document.getElementById('clue-lamp');
+  el.textContent = 'Petunjuk: Lampu menyala karena energi listrik yang bisa berasal dari matahari, angin, air, atau batu bara!';
+  el.classList.add('show');
+  playTone(620, 0.12);
+});
+document.getElementById('btn-clue-motor').addEventListener('click', () => {
+  const el = document.getElementById('clue-motor');
+  el.textContent = 'Petunjuk: Bensin dibuat dari minyak bumi di dalam tanah yang jumlahnya terbatas!';
+  el.classList.add('show');
+  playTone(520, 0.12);
+});
+document.getElementById('btn-done-pos3').addEventListener('click', () => { markPosDone(3); showScreen('screen-pos4'); });
+
+// ===== POS 4: VIDEO LOKAL & JEDA TEBAK =====
+document.getElementById('in-local-video').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const video = document.getElementById('local-video');
+  video.src = URL.createObjectURL(file);
+  document.getElementById('video-player-box').style.display = 'block';
+});
+function pauseGuess(num) {
+  const video = document.getElementById('local-video');
+  video.pause();
+  const questions = {
+    1: 'Jeda & Tebak 1: Menurutmu, apakah sumber energi di video tadi bisa habis?',
+    2: 'Jeda & Tebak 2: Mengapa energi terbarukan lebih ramah untuk Pantai Cemagi?',
+    3: 'Jeda & Tebak 3: Sebutkan satu cara menghemat listrik yang bisa kamu lakukan!'
+  };
+  const b = document.getElementById('guess-banner');
+  b.textContent = questions[num];
+  b.classList.add('show');
+  playTone(500, 0.15);
+}
+document.getElementById('btn-done-pos4').addEventListener('click', () => { markPosDone(4); showScreen('screen-pos5'); });
+
+// ===== POS 5: KARTU BALIK (FLIP) =====
+let cardsUnlocked = false;
+function renderFlipCards() {
+  const grid = document.getElementById('flip-grid');
+  grid.innerHTML = '';
+  ENERGY_ITEMS.forEach(item => {
+    const div = document.createElement('div');
+    const isRev = cardsUnlocked;
+    div.className = 'energy-card' + (isRev ? (item.type === 'renew' ? ' revealed-renew' : ' revealed-non') : '');
+    div.innerHTML = `
+      <div style="font-size:38px;">${item.icon}</div>
+      <div style="font-weight:bold;font-size:clamp(15px,1.7vw,22px);color:var(--navy);">${item.name}</div>
+      ${isRev
+        ? `<span class="${item.type === 'renew' ? 'tag-renew' : 'tag-nonrenew'}">${item.type === 'renew' ? 'TERBARUKAN' : 'TIDAK TERBARUKAN'}</span>
+           <p style="font-size:clamp(12px,1.25vw,16px);">${item.desc}</p>`
+        : `<p style="font-size:clamp(12px,1.2vw,16px);color:#546E7A;">Bisa habis atau tidak? Apa alasanmu?</p>`
+      }
+    `;
+    grid.appendChild(div);
+  });
+}
+document.getElementById('btn-unlock-cards').addEventListener('click', () => {
+  cardsUnlocked = true;
+  renderFlipCards();
+  document.getElementById('flip-status').textContent = '✅ Jawaban terbuka! Silakan baca bersama.';
+  document.getElementById('btn-done-pos5').disabled = false;
+  playSuccess();
+});
+document.getElementById('btn-done-pos5').addEventListener('click', () => { markPosDone(5); showScreen('screen-pos6'); });
+
+// ===== POS 6: SERET & LETAKKAN (POINTER + TAP FALLBACK) =====
+let selectedDragId = null;
+function initDragGame() {
+  const pool = document.getElementById('drag-pool');
+  const rBox = document.getElementById('items-renew');
+  const nBox = document.getElementById('items-nonrenew');
+  pool.innerHTML = ''; rBox.innerHTML = ''; nBox.innerHTML = '';
+  document.getElementById('drag-feedback').classList.remove('show');
+  document.getElementById('btn-done-pos6').style.display = 'none';
+  selectedDragId = null;
+
+  const shuffled = [...ENERGY_ITEMS].sort(() => Math.random() - 0.5);
+  shuffled.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'drag-item';
+    el.id = 'drag-' + item.id;
+    el.dataset.id = item.id;
+    el.dataset.type = item.type;
+    el.innerHTML = `${item.icon} ${item.name}`;
+
+    // Tap fallback
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.drag-item').forEach(x => x.classList.remove('selected'));
+      selectedDragId = el.id;
+      el.classList.add('selected');
+      playTone(460, 0.08);
+    });
+
+    // Pointer Events drag
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      el.setPointerCapture(e.pointerId);
+      const startX = e.clientX, startY = e.clientY;
+      let moved = false;
+      const move = (ev) => {
+        const dx = ev.clientX - startX, dy = ev.clientY - startY;
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+        if (moved) {
+          el.style.position = 'relative';
+          el.style.zIndex = 50;
+          el.style.transform = `translate(${dx}px, ${dy}px)`;
+        }
+      };
+      const up = (ev) => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.style.transform = '';
+        el.style.zIndex = '';
+        if (!moved) return;
+        const dropTarget = document.elementFromPoint(ev.clientX, ev.clientY);
+        const zone = dropTarget ? dropTarget.closest('.drop-box') : null;
+        if (zone) {
+          zone.querySelector('.drop-items').appendChild(el);
+          el.classList.remove('selected', 'correct', 'wrong');
+          selectedDragId = null;
+          playTone(540, 0.08);
+        }
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+    });
+
+    pool.appendChild(el);
+  });
+}
+
+['zone-renew', 'zone-nonrenew'].forEach(zid => {
+  document.getElementById(zid).addEventListener('click', () => {
+    if (!selectedDragId) return;
+    const el = document.getElementById(selectedDragId);
+    if (el) {
+      document.getElementById(zid).querySelector('.drop-items').appendChild(el);
+      el.classList.remove('selected', 'correct', 'wrong');
+      selectedDragId = null;
+      playTone(560, 0.08);
+    }
+  });
+});
+
+document.getElementById('btn-check-drag').addEventListener('click', () => {
+  const renewEls = Array.from(document.getElementById('items-renew').children);
+  const nonEls = Array.from(document.getElementById('items-nonrenew').children);
+  const totalPlaced = renewEls.length + nonEls.length;
+  let allRight = (totalPlaced === ENERGY_ITEMS.length);
+
+  renewEls.forEach(el => {
+    const ok = el.dataset.type === 'renew';
+    el.classList.toggle('correct', ok);
+    el.classList.toggle('wrong', !ok);
+    if (!ok) allRight = false;
+  });
+  nonEls.forEach(el => {
+    const ok = el.dataset.type === 'nonrenew';
+    el.classList.toggle('correct', ok);
+    el.classList.toggle('wrong', !ok);
+    if (!ok) allRight = false;
+  });
+
+  const fb = document.getElementById('drag-feedback');
+  fb.classList.add('show');
+  if (allRight) {
+    fb.className = 'feedback-banner show ok';
+    fb.textContent = '🎉 Hebat, tepat! Semua sumber energi sudah berada di kelompok yang benar!';
+    document.getElementById('btn-done-pos6').style.display = 'inline-flex';
+    playSuccess();
+  } else {
+    fb.className = 'feedback-banner show warn';
+    fb.textContent = 'Coba lagi. Bisakah sumber ini habis? Pastikan semua 8 kartu sudah dipindahkan.';
+    playError();
+  }
+});
+document.getElementById('btn-reset-drag').addEventListener('click', initDragGame);
+document.getElementById('btn-done-pos6').addEventListener('click', () => { markPosDone(6); showScreen('screen-pos7'); });
+
+// ===== POS 7: AKSI HEMAT ENERGI =====
+const AKSI_LIST = [
+  'Matikan lampu dan kipas',
+  'Cabut pengisi daya',
+  'Pakai cahaya matahari',
+  'Pakai lampu hemat energi',
+  'Jalan kaki atau bersepeda'
+];
+function renderAksiOptions() {
+  const box = document.getElementById('aksi-options');
+  box.innerHTML = '';
+  AKSI_LIST.forEach(txt => {
+    const lbl = document.createElement('label');
+    lbl.className = 'btn btn-white';
+    lbl.style.cursor = 'pointer';
+    lbl.innerHTML = `<input type="checkbox" style="width:20px;height:20px;" value="${txt}"> ${txt}`;
+    box.appendChild(lbl);
+  });
+}
+document.getElementById('btn-done-pos7').addEventListener('click', () => {
+  const reason = document.getElementById('in-aksi-reason').value.trim();
+  const fb = document.getElementById('aksi-feedback');
+  if (!reason) {
+    fb.textContent = 'Wajib menulis alasan dulu ya sebelum menyelesaikan Pos 7!';
+    fb.classList.add('show');
+    playError();
+    return;
+  }
+  fb.classList.remove('show');
+  markPosDone(7);
+  showScreen('screen-pos8');
+});
+
+// ===== POS 8: LKPD & TIMER =====
+const timers = {
+  work: { sec: 780, interval: null, el: 'timer-work' },
+  pres: { sec: 720, interval: null, el: 'timer-pres' }
+};
+function formatSec(s) {
+  const m = String(Math.floor(s / 60)).padStart(2, '0');
+  const r = String(s % 60).padStart(2, '0');
+  return `${m}:${r}`;
+}
+function toggleTimer(key) {
+  const t = timers[key];
+  if (t.interval) {
+    clearInterval(t.interval);
+    t.interval = null;
+  } else {
+    t.interval = setInterval(() => {
+      if (t.sec > 0) {
+        t.sec--;
+        document.getElementById(t.el).textContent = formatSec(t.sec);
+      } else {
+        clearInterval(t.interval);
+        t.interval = null;
+        playSuccess();
+      }
+    }, 1000);
+  }
+}
+function resetTimer(key, defaultSec) {
+  const t = timers[key];
+  if (t.interval) { clearInterval(t.interval); t.interval = null; }
+  t.sec = defaultSec;
+  document.getElementById(t.el).textContent = formatSec(defaultSec);
+}
+
+document.getElementById('link-lkpd').addEventListener('click', () => {
+  state.lkpdOpened = true;
+  document.getElementById('lkpd-status').textContent = '✅ LKPD sudah dibuka';
+  document.getElementById('lkpd-status').style.color = 'var(--green)';
+  saveState();
+});
+document.getElementById('btn-done-pos8').addEventListener('click', () => {
+  const checked = document.getElementById('chk-presentasi').checked;
+  const fb = document.getElementById('pos8-feedback');
+  if (!state.lkpdOpened || !checked) {
+    fb.textContent = 'Pastikan LKPD sudah dibuka dan centang "Kelompok kami sudah presentasi".';
+    fb.classList.add('show');
+    playError();
+    return;
+  }
+  fb.classList.remove('show');
+  markPosDone(8);
+  showScreen('screen-pos9');
+});
+
+// ===== POS 9: REFLEKSI & SIMPAN PNG =====
+document.querySelectorAll('.mood-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    state.mood = btn.dataset.mood;
+    playTone(580, 0.09);
+  });
+});
+
+document.getElementById('btn-save-png').addEventListener('click', () => {
+  const action = document.getElementById('in-ref-action').value.trim() || '-';
+  const reason = document.getElementById('in-ref-reason').value.trim() || '-';
+  const mood = state.mood || 'Senang 😄';
+  const canvas = document.getElementById('ref-canvas');
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#E6F4FA';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#0B3C5D';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+  ctx.fillStyle = '#0B3C5D';
+  ctx.font = 'bold 34px Arial';
+  ctx.fillText('Kartu Refleksi — PIJAR Energi', 55, 85);
+
+  ctx.font = 'bold 24px Arial';
+  ctx.fillStyle = '#1E8449';
+  ctx.fillText(`Nama: ${state.student.name || '-'}  |  Kelas: ${state.student.kelas}  |  Kelompok: ${state.student.group || '-'}`, 55, 145);
+
+  ctx.fillStyle = '#1A252F';
+  ctx.font = '24px Arial';
+  ctx.fillText(`Satu aksi hematku: ${action}`, 55, 225);
+  ctx.fillText(`Alasan: ${reason}`, 55, 285);
+  ctx.fillText(`Perasaanku hari ini: ${mood}`, 55, 345);
+
+  ctx.fillStyle = '#0B3C5D';
+  ctx.font = 'bold 20px Arial';
+  ctx.fillText('SD Negeri 3 Cemagi — Penjaga Energi Cilik', 55, 430);
+
+  const link = document.createElement('a');
+  link.download = `Refleksi_PIJAR_${(state.student.name || 'Murid').replace(/\s+/g, '_')}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+
+  const fb = document.getElementById('ref-feedback');
+  fb.className = 'feedback-banner show ok';
+  fb.textContent = '✅ Kartu refleksi berhasil disimpan sebagai gambar PNG!';
+  playSuccess();
+});
+
+document.getElementById('btn-done-pos9').addEventListener('click', () => {
+  markPosDone(9);
+  showScreen('screen-pos10');
+});
+
+// ===== POS 10: POST TEST =====
+function updatePostTestGate() {
+  const unlocked = isPosUnlocked(10);
+  document.getElementById('posttest-locked').style.display = unlocked ? 'none' : 'block';
+  document.getElementById('posttest-area').style.display = unlocked ? 'block' : 'none';
+  if (state.student.name) {
+    document.getElementById('pt-greeting').textContent = `Semangat, ${state.student.name}! Kerjakan Post Test sendiri dengan jujur.`;
+  }
+}
+document.getElementById('btn-done-pos10').addEventListener('click', () => {
+  markPosDone(10);
+  document.getElementById('ending-title').textContent = `Selamat, ${state.student.name || 'Teman'}! Kamu Penjaga Energi Cemagi`;
+  document.getElementById('village-ending').style.display = 'block';
+  playSuccess();
+});
+
+// ===== NAVIGASI UTAMA & UTILITAS =====
+document.getElementById('nav-prev').addEventListener('click', () => {
+  const idx = SCREENS.indexOf(state.currentScreen);
+  if (idx > 0) showScreen(SCREENS[idx - 1]);
+});
+document.getElementById('nav-next').addEventListener('click', () => {
+  const idx = SCREENS.indexOf(state.currentScreen);
+  if (idx >= 0 && idx < SCREENS.length - 1) showScreen(SCREENS[idx + 1]);
+});
+document.getElementById('nav-map').addEventListener('click', () => showScreen('screen-map'));
+document.getElementById('btn-speak').addEventListener('click', speakCurrentScreen);
+
+document.getElementById('btn-sound').addEventListener('click', (e) => {
+  state.soundOn = !state.soundOn;
+  e.currentTarget.textContent = state.soundOn ? '🔔 Suara: ON' : '🔕 Suara: OFF';
+  e.currentTarget.classList.toggle('active', state.soundOn);
+  saveState();
+});
+
+// Mode Guru Modal
+document.getElementById('btn-teacher').addEventListener('click', () => {
+  document.getElementById('modal-teacher').classList.add('open');
+  document.getElementById('in-pin').value = '';
+  document.getElementById('pin-msg').textContent = '';
+});
+document.getElementById('btn-close-modal').addEventListener('click', () => {
+  document.getElementById('modal-teacher').classList.remove('open');
+});
+document.getElementById('btn-submit-pin').addEventListener('click', () => {
+  const pin = document.getElementById('in-pin').value.trim();
+  if (pin === '1234') {
+    state.teacherMode = true;
+    saveState();
+    document.getElementById('modal-teacher').classList.remove('open');
+    document.getElementById('btn-teacher').classList.add('active');
+    renderMap();
+    updatePostTestGate();
+    playSuccess();
+  } else {
+    document.getElementById('pin-msg').textContent = 'Kode PIN salah! Coba lagi.';
+    playError();
+  }
+});
+
+// Murid Baru (Reset)
+document.getElementById('btn-reset').addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+});
+
+// ===== INISIALISASI =====
+window.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.mascot-slot').forEach(slot => { slot.innerHTML = PIJAR_SVG; });
+  loadState();
+  if (state.student.name) {
+    document.getElementById('in-name').value = state.student.name;
+    document.getElementById('in-class').value = state.student.kelas;
+    document.getElementById('in-absen').value = state.student.absen;
+    document.getElementById('in-group').value = state.student.group;
+    checkIdentity();
+    updateStudentBadge();
+  }
+  if (state.teacherMode) document.getElementById('btn-teacher').classList.add('active');
+  document.getElementById('btn-sound').textContent = state.soundOn ? '🔔 Suara: ON' : '🔕 Suara: OFF';
+  document.getElementById('btn-sound').classList.toggle('active', state.soundOn);
+
+  renderFlipCards();
+  initDragGame();
+  renderAksiOptions();
+  updateBattery();
+  showScreen(state.currentScreen || 'screen-cover');
+});
+</script>
+</body>
+</html>
